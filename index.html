@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tính thưởng kho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: thân thiện, vui vẻ, dễ thương nhưng số liệu vẫn rõ ràng.
+   IDEA: một chiếc thùng hàng nhỏ biết cười giúp kho đếm thưởng cuối tháng.
+   PICTURE: linh vật thùng carton ở đầu trang, ba ô nộp file màu kẹo, con số thưởng lớn.
+   COLOUR and TYPE: hồng đào chủ đạo, xanh bạc hà và vàng bơ phụ, chữ tím mận; Baloo 2 + Quicksand.
+   LAYOUT: dải hồng chứa form và linh vật, kết quả bên dưới: số chính, bảng chỉ tiêu, phân tích, dữ liệu. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff7f4,#21182a);--card:light-dark(#fff,#2d2238);--ink:light-dark(#4a3552,#f6eaf7);
+  --mute:light-dark(#8a7290,#c3afc9);--line:light-dark(#f6dfe6,#45344f);
+  --pink:#ff7fa6;--pink2:#ff5c8d;--pinkbg:light-dark(#ffe3ec,#4a2638);--mint:light-dark(#d9f5ea,#1f3d35);
+  --butter:light-dark(#fff1c2,#433a1f);--sky:light-dark(#e1efff,#23344a);--lav:light-dark(#efe6ff,#33284a);
+  --red:light-dark(#e8457a,#ff8fb3);--stripe:light-dark(#fff8fa,#30253b);--barc:light-dark(#ff9ab8,#ff8fb3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Quicksand",system-ui,sans-serif;font-weight:500;overflow-x:clip}
+h1,h2,h3,.kpi .v,button{font-family:"Baloo 2","Quicksand",system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:linear-gradient(135deg,light-dark(#ffd6e3,#4a2638) 0%,light-dark(#ffe9d6,#3d2a3a) 55%,light-dark(#e6f7ef,#22343a) 100%);border-radius:0 0 40px 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:center}
+.mascot{width:100%;max-width:200px;justify-self:end}
+@media(prefers-reduced-motion:no-preference){.mascot{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:800;color:var(--ink)}
+.sub{margin:0 0 20px;color:var(--mute);max-width:60ch}
+.lock{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;background:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.08));color:var(--ink);padding:6px 14px;border-radius:99px;margin-bottom:16px}
+.lock svg{color:var(--pink2)}
+.drops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:6px}
+.drop{position:relative;display:flex;flex-direction:column;gap:4px;min-height:160px;padding:18px;border-radius:26px;
+  background:var(--card);border:3px dashed var(--c);cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 0 var(--c)}
+.drop:nth-child(1){--c:#ffb3c9}.drop:nth-child(2){--c:#9fe0c8}.drop:nth-child(3){--c:#ffd27a}
+.drop:hover,.drop.over{transform:translateY(-3px);box-shadow:0 9px 0 var(--c)}
+.drop:focus-within{outline:3px solid var(--pink2);outline-offset:3px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop .ic{width:44px;height:44px;border-radius:16px;background:var(--c);display:grid;place-items:center;margin-bottom:6px}
+.drop .n{font-size:13px;color:var(--mute);font-weight:700}.drop b{font-size:18px;line-height:1.25;font-family:"Baloo 2",sans-serif}
+.drop .f{margin-top:auto;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.drop.ok{border-style:solid}
+.drop.ok .f{color:var(--ink);font-weight:700}.drop.ok .f::before{content:"✓ ";color:#2fb37f;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:24px}
+label.m{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--ink)}
+input[type=text],input[type=search],select{font:inherit;font-size:16px;min-height:46px;padding:8px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.top input[type=text]{width:220px;border-color:transparent}
+button{font-weight:700;font-size:17px;min-height:46px;padding:8px 26px;border-radius:99px;border:0;cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink2);outline-offset:2px}
+.go,.dl{background:var(--pink2);color:#fff;box-shadow:0 5px 0 #d63d6f}
+.go:hover:not(:disabled),.dl:hover{transform:translateY(-2px);box-shadow:0 7px 0 #d63d6f}
+.go:active,.dl:active{transform:translateY(3px);box-shadow:0 2px 0 #d63d6f}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.msg{margin-top:16px;font-size:15px;font-weight:600;min-height:1.5em}.msg.err{color:var(--red)}
+.folder{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 18px;padding:14px;border-radius:26px;background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06))}
+.fb{display:inline-flex;gap:8px;align-items:center;background:#7fd6b6;color:#1f4a3c;box-shadow:0 5px 0 #4fb58f}
+.fb:hover{transform:translateY(-2px);box-shadow:0 7px 0 #4fb58f}.fb:active{transform:translateY(3px);box-shadow:0 2px 0 #4fb58f}
+.fb.ghost2{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.fs{flex:1 1 260px;font-size:14px;font-weight:600;color:var(--mute)}.fs b{color:var(--ink)}
+[hidden]{display:none!important}
+#out[hidden]{display:none}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:20px}
+h2{font-size:30px;line-height:1.15;margin:0}h3{font-size:19px;margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:26px;padding:20px;border:2px solid var(--line)}
+.kpi:nth-child(2){background:var(--mint);border-color:transparent}.kpi:nth-child(3){background:var(--butter);border-color:transparent}.kpi:nth-child(4){background:var(--lav);border-color:transparent}
+.kpi .l{font-size:14px;font-weight:700;color:var(--mute)}.kpi .v{font-size:clamp(24px,3vw,34px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi.hot{background:var(--pinkbg);border-color:transparent;position:relative}.kpi.hot .v{color:var(--red);font-size:clamp(44px,5.5vw,62px);line-height:1}
+.kpi .s{font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:20px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+td,th{padding:8px 12px;border-bottom:1px dashed var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tt tr td:first-child{border-radius:14px 0 0 14px}.tt tr td:last-child{border-radius:0 14px 14px 0}
+.tt tr.t td{font-weight:700}.tt tr.c td:first-child{padding-left:28px;color:var(--mute)}
+.tt tr.g td{background:var(--mint);border-color:transparent}.tt tr.y td{background:var(--butter);border-color:transparent}.tt tr.b td{background:var(--sky);border-color:transparent}
+.tt tr.hl td{background:var(--pinkbg);color:var(--red);font-size:20px;font-weight:800;font-family:"Baloo 2",sans-serif;border-color:transparent}
+.tt tr.sec td{border:0;padding-top:16px;font-size:13px;color:var(--pink2);font-weight:800}
+.bars{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.bar .t{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600;margin-bottom:4px}
+.bar .t span:last-child{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar .k{height:14px;border-radius:99px;background:var(--stripe);border:1px solid var(--line);overflow:hidden}
+.bar .k i{display:block;height:100%;background:var(--barc);border-radius:99px}
+.bars:nth-of-type(2) .k i{background:#7fd6b6}.bars:nth-of-type(3) .k i{background:#ffc94d}.bars:nth-of-type(4) .k i{background:#b9a2ff}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.warn{background:var(--butter);border-radius:22px;padding:14px 18px;font-size:14px;margin-top:16px;display:flex;gap:12px;align-items:flex-start}
+.warn svg{flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.scroll{overflow-x:auto;max-height:560px;overflow-y:auto;border-radius:16px}
+.data th{position:sticky;top:0;background:var(--card);z-index:1}
+.data td{font-size:14px;white-space:nowrap}.data tbody tr:nth-child(even) td{background:var(--stripe)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--sky)}
+.pill.EGR{background:var(--mint)}.pill.Shopee{background:var(--pinkbg)}
+.empty{color:var(--mute);text-align:center;padding:28px}
+footer{color:var(--mute);font-size:13px;text-align:center}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) 96px;align-items:start}.drops{grid-template-columns:minmax(0,1fr)}.drop{min-height:120px}
+  .kpis{grid-template-columns:minmax(0,1fr)}.top input[type=text]{width:100%}label.m{flex:1 1 100%}table{font-size:13px}.top{border-radius:0 0 28px 28px}}
+@media(prefers-reduced-motion:no-preference){#out:not([hidden]){animation:up .4s cubic-bezier(.3,1.4,.6,1)}@keyframes up{from{opacity:0;transform:translateY(14px) scale(.98)}}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div class="lock"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="7" width="12" height="8" rx="2" fill="currentColor"/><path d="M4 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2" fill="none"/></svg>File được xử lý ngay trên máy bạn, không gửi lên máy chủ nào</div>
+    <div class="hero"><div>
+    <h1>Tính thưởng bộ phận kho</h1>
+    <p class="sub">Chọn 3 file xuất từ phần mềm, nhập tháng, rồi bấm Tính thưởng. Kết quả hiện ngay bên dưới và tải về được file Excel đầy đủ các sheet.</p>
+    </div>
+      <svg class="mascot" viewBox="0 0 200 190" role="img" aria-label="Thùng hàng đang cười">
+        <ellipse cx="100" cy="178" rx="70" ry="9" fill="#000" opacity=".08"/>
+        <path d="M30 70 L100 45 L170 70 L170 150 Q170 165 155 168 L45 168 Q30 165 30 150Z" fill="#f2b880"/>
+        <path d="M30 70 L100 95 L170 70 L100 45Z" fill="#f8cf9f"/>
+        <path d="M100 95 L100 168 L45 168 Q30 165 30 150 L30 70Z" fill="#e9a666"/>
+        <path d="M30 70 L8 88 L78 114 L100 95Z" fill="#f8cf9f"/><path d="M170 70 L192 88 L122 114 L100 95Z" fill="#fbdcb6"/>
+        <rect x="56" y="58" width="88" height="12" rx="3" transform="rotate(-19 100 64)" fill="#ff7fa6" opacity=".85"/>
+        <circle cx="60" cy="122" r="6" fill="#4a3552"/><circle cx="84" cy="130" r="6" fill="#4a3552"/>
+        <circle cx="62" cy="120" r="2" fill="#fff"/><circle cx="86" cy="128" r="2" fill="#fff"/>
+        <path d="M64 140 Q72 150 80 143" stroke="#4a3552" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="48" cy="138" rx="8" ry="5" fill="#ff8fb0" opacity=".7"/><ellipse cx="94" cy="150" rx="8" ry="5" fill="#ff8fb0" opacity=".7"/>
+        <g transform="translate(150 22)"><circle r="20" fill="#ffd05a"/><circle r="14" fill="none" stroke="#e8a92a" stroke-width="3"/><text y="7" text-anchor="middle" font-size="20" font-weight="800" fill="#b97a10" font-family="Baloo 2,sans-serif">đ</text></g>
+        <path d="M40 30 l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#9fe0c8"/><path d="M182 118 l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#ff7fa6"/>
+      </svg>
+    </div>
+    <div class="folder" id="folder">
+      <button class="fb" id="pick" type="button"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/></svg>Kết nối thư mục</button>
+      <button class="fb ghost2" id="again" type="button" hidden>Dùng lại thư mục lần trước</button>
+      <span class="fs" id="fstat">Chọn thư mục chứa 3 file Excel, trang sẽ tự nhận file và lưu file kết quả vào đúng thư mục đó. Hoặc chọn từng file bên dưới.</span>
+    </div>
+    <div class="drops">
+      <label class="drop" id="d-bk"><span class="ic"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M14 8h12l6 6v18H14z" fill="#fff"/><path d="M18 19h10M18 23h10M18 27h6" stroke="#ff7fa6" stroke-width="2.5" stroke-linecap="round"/></svg></span><span class="n">File 1</span><b>Bảng kê hóa đơn</b><span class="f">Bấm để chọn hoặc kéo file .xlsx vào đây</span><input type="file" id="f-bk" accept=".xlsx"></label>
+      <label class="drop" id="d-ct"><span class="ic"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="12" y="22" width="5" height="10" rx="2" fill="#fff"/><rect x="20" y="15" width="5" height="17" rx="2" fill="#fff"/><rect x="28" y="10" width="5" height="22" rx="2" fill="#fff"/></svg></span><span class="n">File 2</span><b>Chi tiết doanh thu - lợi nhuận</b><span class="f">Bấm để chọn hoặc kéo file .xlsx vào đây</span><input type="file" id="f-ct" accept=".xlsx"></label>
+      <label class="drop" id="d-sp"><span class="ic"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 16h20l-2 16H14z" fill="#fff"/><path d="M17 16a5 5 0 0 1 10 0" stroke="#fff" stroke-width="3" fill="none"/></svg></span><span class="n">File 3</span><b>Báo cáo Shopee tổng hợp</b><span class="f">Bấm để chọn hoặc kéo file .xlsx vào đây</span><input type="file" id="f-sp" accept=".xlsx"></label>
+    </div>
+    <div class="row">
+      <label class="m" for="thang">Tháng tính thưởng<input type="text" id="thang" autocomplete="off"></label>
+      <button class="go" id="go" disabled>Tính thưởng</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+</header>
+
+<main class="band" id="out" hidden>
+  <div class="wrap">
+    <div class="head">
+      <h2 id="title"></h2>
+      <button class="dl" id="dl">Tải file Excel kết quả ↓</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <section class="card">
+        <h3>Bảng tính thưởng</h3>
+        <table class="tt"><tbody id="tt"></tbody></table>
+      </section>
+      <section>
+        <div class="card">
+          <h3>Shopee theo kho</h3>
+          <div class="bars" id="b-sp"></div>
+          <h3>TikTok theo kho</h3>
+          <div class="bars" id="b-tt"></div>
+          <h3>Đơn màn hình (tất cả kênh)</h3>
+          <div class="bars" id="b-mh"></div>
+          <h3>Sỉ &amp; Dự án (ngoài Ecom)</h3>
+          <div class="bars" id="b-da"></div>
+        </div>
+        <div class="warn" id="info"></div>
+      </section>
+    </div>
+    <section class="card" style="margin-top:22px">
+      <h3>Dữ liệu hóa đơn</h3>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Tìm số hóa đơn, mã đơn sàn, khách hàng..." style="flex:1 1 260px">
+        <select id="fk" aria-label="Lọc theo kho"><option value="">Tất cả kho</option><option>Kho CR</option><option>Kho Shopee</option><option>Kho EGR</option></select>
+        <select id="fc" aria-label="Lọc theo kênh"><option value="">Tất cả kênh</option></select>
+      </div>
+      <div class="scroll"><table class="data"><thead><tr id="dh"></tr></thead><tbody id="db"></tbody></table></div>
+      <p class="note" id="cnt"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="band"><div class="wrap">
+  Quy tắc tính: doanh số lấy cột "Tổng (1)=(2)+(3)+(4)-(5)-(16)"; bỏ đơn trả hàng (số HĐ đuôi TH) và đơn bồi thường/khiếu nại; Shopee vào Kho EGR nếu tên kho có "EGURU", vào Kho Shopee nếu shop là NVU_SHOPEE_1 hoặc NVU_SHOPEE_LIFE_EASY và được Shopee xử lý, còn lại vào Kho CR.
+</div></footer>
+
+<script src="vendor/xlsx.mini.min.js"></script>
+<script src="vendor/exceljs.min.js"></script>
+<script src="tinh-thuong.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+  const files = { bk: null, ct: null, sp: null };
+  let result = null, buffer = null;
+
+  const now = new Date(); const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  $('thang').value = `Tháng ${prev.getMonth() + 1}/${prev.getFullYear()}`;
+
+  const ready = () => { $('go').disabled = !(files.bk && files.ct && files.sp); };
+  const setFile = (k, f) => {
+    if (!f) return;
+    files[k] = f;
+    const d = $('d-' + k); d.classList.add('ok'); d.querySelector('.f').textContent = f.name;
+    ready();
+  };
+  for (const k of ['bk', 'ct', 'sp']) {
+    const d = $('d-' + k), inp = $('f-' + k);
+    inp.addEventListener('change', () => setFile(k, inp.files[0]));
+    d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', () => d.classList.remove('over'));
+    d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); setFile(k, e.dataTransfer.files[0]); });
+  }
+
+
+  // ---------- Kết nối thư mục (Chrome/Edge) ----------
+  let dir = null;
+  const plain = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const KINDS = { bk: /bang.?ke/, ct: /chi.?tiet/, sp: /shopee/ };
+  const db = () => new Promise((res, rej) => { const r = indexedDB.open('tinh-thuong-kho', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const kv = async (k, v) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', v === undefined ? 'readonly' : 'readwrite').objectStore('kv'); const r = v === undefined ? t.get(k) : t.put(v, k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); };
+  const fstat = (h) => { $('fstat').innerHTML = h; };
+
+  async function scan(handle) {
+    const best = {};
+    for await (const [name, h] of handle.entries()) {
+      if (h.kind !== 'file' || !/\.xlsx$/i.test(name) || name.startsWith('~$') || /^tinh.?thuong/i.test(plain(name))) continue;
+      const n = plain(name);
+      for (const k of ['bk', 'ct', 'sp']) {
+        if (!KINDS[k].test(n) || (k === 'sp' && (KINDS.bk.test(n) || KINDS.ct.test(n)))) continue;
+        const f = await h.getFile();
+        if (!best[k] || f.lastModified > best[k].lastModified) best[k] = f;
+      }
+    }
+    return best;
+  }
+  async function useDir(handle, autoRun) {
+    dir = handle;
+    const found = await scan(handle);
+    for (const k of ['bk', 'ct', 'sp']) if (found[k]) setFile(k, found[k]);
+    const miss = [['bk', 'Bảng kê hóa đơn'], ['ct', 'Chi tiết doanh thu'], ['sp', 'Báo cáo Shopee']].filter(([k]) => !found[k]).map(([, l]) => l);
+    fstat(`Đang dùng thư mục <b>${esc(handle.name)}</b>. ` + (miss.length
+      ? `Chưa thấy file: ${miss.join(', ')}. Tên file cần có chữ "Bang ke", "Chi tiet" hoặc "Shopee"; bạn cũng có thể chọn tay bên dưới.`
+      : 'Đã nhận đủ 3 file. File kết quả sẽ được lưu vào thư mục này.'));
+    $('again').hidden = true;
+    if (!miss.length && autoRun) $('go').click();
+  }
+  async function saveToDir(name) {
+    if (!dir) return false;
+    try {
+      if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('Chưa được cấp quyền ghi vào thư mục');
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(new Blob([buffer])); await w.close();
+      fstat(`Đã lưu <b>${esc(name)}</b> vào thư mục <b>${esc(dir.name)}</b>.`);
+      return true;
+    } catch (e) { console.error(e); fstat(`Không lưu được vào thư mục (${esc(e.message || e)}). Bạn bấm nút Tải file Excel để tải về nhé.`); return false; }
+  }
+  if (!window.showDirectoryPicker) {
+    $('pick').hidden = true;
+    fstat('Muốn kết nối thẳng thư mục trên máy, hãy mở trang này bằng Chrome hoặc Edge trên máy tính. Ở đây bạn chọn từng file bên dưới nhé.');
+  } else {
+    $('pick').addEventListener('click', async () => {
+      try {
+        const h = await window.showDirectoryPicker({ id: 'tinh-thuong-kho', mode: 'readwrite' });
+        try { await kv('dir', h); } catch (e) {}
+        await useDir(h, true);
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        fstat('Trình duyệt không cho mở thư mục ở đây (khung xem trước chặn). Hãy mở bản trên GitHub Pages hoặc mở file index.html bằng Chrome/Edge, hoặc chọn từng file bên dưới.');
+      }
+    });
+    kv('dir').then((h) => {
+      if (!h) return;
+      $('again').hidden = false; $('again').textContent = `Dùng lại thư mục "${h.name}"`;
+      $('again').addEventListener('click', async () => {
+        try {
+          if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+          await useDir(h, true);
+        } catch (e) { $('again').hidden = true; fstat('Không mở lại được thư mục lần trước, bạn bấm Kết nối thư mục để chọn lại nhé.'); }
+      });
+    }).catch(() => {});
+  }
+
+  const say = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+
+  $('go').addEventListener('click', async () => {
+    $('go').disabled = true; say('Đang đọc và ghép dữ liệu...');
+    try {
+      const [a, b, c] = await Promise.all([files.bk, files.ct, files.sp].map((f) => f.arrayBuffer()));
+      const thang = $('thang').value.trim() || 'Tháng ?';
+      result = TinhThuong.buildDataset(XLSX, a, b, c);
+      if (!result.data.length) throw new Error('Không có hóa đơn hợp lệ nào trong Bảng kê. Bạn kiểm tra lại đúng file chưa nhé.');
+      result.sum = TinhThuong.summarize(result.data); result.thang = thang;
+      say('Đang tạo file Excel...');
+      buffer = await TinhThuong.writeWorkbook(ExcelJS, result.data, result.sum, thang);
+      render(); say(`Xong: ${result.data.length.toLocaleString('vi-VN')} hóa đơn được tính thưởng.`);
+      if (dir) await saveToDir(outName());
+      $('out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } catch (e) {
+      console.error(e); say('Lỗi: ' + (e.message || e) + ' Kiểm tra lại 3 file đã chọn đúng ô chưa.', true);
+    } finally { ready(); }
+  });
+
+  const bars = (el, items, money) => {
+    const max = Math.max(1, ...items.map((x) => (money ? x.sum : x.count)));
+    el.innerHTML = items.map((x) => {
+      const val = money ? x.sum : x.count;
+      return `<div class="bar"><div class="t"><span>${esc(x.label === 0 ? 'Không có màn hình' : x.label === '(blank)' ? 'Tại kho CR' : x.label)}</span><span>${fmt(x.count)} đơn · ${fmt(x.sum)} đ</span></div><div class="k"><i style="width:${(val / max) * 100}%"></i></div></div>`;
+    }).join('');
+  };
+
+  function render() {
+    const { sum: { v }, sum } = result;
+    $('out').hidden = false;
+    $('title').textContent = `Kết quả ${result.thang}`;
+    $('kpis').innerHTML = [
+      ['hot', 'Đơn hàng kho CR tính thưởng', fmt(v[18]), 'Shopee kho CR + Tiki + TikTok + Sỉ & Dự án tại kho CR'],
+      ['', 'Doanh số tính thưởng kho tổng', fmt(v[9]), 'Shopee kho CR + Tiki + TikTok'],
+      ['', 'Doanh số Sỉ & Dự án', fmt(v[19]), `${fmt(v[22])} đơn, trong đó ${fmt(v[24])} đơn giao hộ`],
+      ['', 'Đơn hàng màn hình', fmt(v[10]), 'Tính trên tất cả kênh'],
+    ].map(([c, l, val, s]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${val}</div><div class="s">${s}</div></div>`).join('');
+    const R = [
+      ['sec', 'Doanh số'], [3, 'Doanh số Shopee', 'g t'], [4, 'EGURU', 'c'], [5, 'Xử lý bởi Shopee', 'c'], [6, 'Kho CT (Kho CR)', 'c'],
+      [7, 'Doanh số Tiki', ''], [8, 'Doanh số TikTok', ''], [9, 'Doanh số tính thưởng KHO TỔNG', 'g t'],
+      ['sec', 'Số lượng đơn'], [10, 'Số lượng đơn hàng màn hình', 't'], [11, 'Số lượng đơn hàng', 'b t'], [12, 'Số lượng đơn hàng Shopee', 'b t'],
+      [13, 'EGURU', 'c'], [14, 'Xử lý bởi Shopee', 'c'], [15, 'Kho CT (Kho CR)', 'c'], [16, 'Số lượng đơn hàng Tiki', 't'],
+      [17, 'Số lượng đơn hàng TikTok', 't'], [18, 'Số lượng đơn hàng kho CR tính thưởng', 'hl'],
+      ['sec', 'Sỉ & Dự án'], [19, 'Doanh số Sỉ & Dự án', 'y t'], [20, 'Tại kho CR', 'c'], [21, 'Giao hộ', 'c'],
+      [22, 'Số đơn hàng Sỉ & Dự án', 'y t'], [23, 'Tại kho CR', 'c'], [24, 'Giao hộ', 'c'],
+    ];
+    $('tt').innerHTML = R.map(([r, l, c]) => r === 'sec'
+      ? `<tr class="sec"><td colspan="2">${l}</td></tr>`
+      : `<tr class="${c}"><td>${l}</td><td class="n">${fmt(v[r])}</td></tr>`).join('');
+    bars($('b-sp'), sum.shopee, true); bars($('b-tt'), sum.tiktok, true);
+    bars($('b-mh'), sum.manhinh, false); bars($('b-da'), sum.duan, true);
+    $('info').innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#ffc94d"/><path d="M13 7v8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="19.5" r="1.8" fill="#fff"/></svg><span>Đã bỏ ${fmt(result.nReturn)} đơn trả hàng và ${fmt(result.nComp)} đơn bồi thường/khiếu nại.`
+      + (result.noMaDon ? ` Có <b>${fmt(result.noMaDon)} đơn Shopee chưa có mã đơn sàn</b> trong file Chi tiết doanh thu nên tạm tính vào Kho CR. Thường là đơn "Chờ thu COD" cuối tháng; nên chạy lại khi file Chi tiết doanh thu đã đủ dữ liệu.` : '') + '</span>';
+    const kenhs = [...new Set(result.data.map((d) => d.kenh ?? ''))].sort();
+    $('fc').innerHTML = '<option value="">Tất cả kênh</option>' + kenhs.map((k) => `<option value="${esc(k)}">${esc(k || '(trống)')}</option>`).join('');
+    $('dh').innerHTML = ['Ngày', 'Số hóa đơn', 'Trạng thái', 'Mã đơn sàn', 'Tên shop', 'Tổng', 'Khách hàng', 'Màn hình', 'Giao hộ', 'Kho', 'Kênh', 'NV', 'Ghi chú']
+      .map((h) => `<th${h === 'Tổng' ? ' class="n"' : ''}>${h}</th>`).join('');
+    table();
+  }
+
+  const day = (x) => {
+    if (typeof x !== 'number') return x ?? '';
+    const d = new Date(Math.round((x - 25569) * 864e5));
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  };
+  function table() {
+    if (!result) return;
+    const q = $('q').value.trim().toLowerCase(), fk = $('fk').value, fc = $('fc').value;
+    const rows = result.data.filter((d) => (!fk || d.kho === fk) && (!fc || (d.kenh ?? '') === fc)
+      && (!q || [d.so_hd, d.ma_don_san, d.khach_hang, d.ten_shop, d.ghi_chu, d.nv].some((x) => x != null && String(x).toLowerCase().includes(q))));
+    const shown = rows.slice(0, 300);
+    $('db').innerHTML = shown.length ? shown.map((d) => `<tr><td>${esc(day(d.ngay))}</td><td>${esc(d.so_hd)}</td><td>${esc(d.trang_thai)}</td><td>${esc(d.ma_don_san)}</td><td>${esc(d.ten_shop)}</td><td class="n">${typeof d.tong === 'number' ? fmt(d.tong) : esc(d.tong)}</td><td>${esc(d.khach_hang)}</td><td>${d.manhinh ? 'Có' : ''}</td><td>${esc(d.giao_ho)}</td><td><span class="pill ${esc(d.kho.replace('Kho ', ''))}">${esc(d.kho)}</span></td><td>${esc(d.kenh)}</td><td>${esc(d.nv)}</td><td>${esc(d.ghi_chu)}</td></tr>`).join('')
+      : '<tr><td colspan="13" class="empty">Không có hóa đơn nào khớp bộ lọc.</td></tr>';
+    const tot = rows.reduce((a, d) => a + (typeof d.tong === 'number' ? d.tong : 0), 0);
+    $('cnt').textContent = `${fmt(rows.length)} hóa đơn, tổng ${fmt(tot)} đ` + (rows.length > 300 ? '. Đang hiện 300 dòng đầu; file Excel có đủ toàn bộ.' : '.');
+  }
+  $('q').addEventListener('input', table); $('fk').addEventListener('change', table); $('fc').addEventListener('change', table);
+
+  const outName = () => `TINH_THUONG_KHO_${result.thang.replace(/^th[aá]ng\s*/i, '').replace(/[^\p{L}\p{N}]+/gu, '_').toUpperCase()}.xlsx`;
+  $('dl').addEventListener('click', async () => {
+    if (!buffer) return;
+    const name = outName();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: name, data: blob }); return; }
+    } catch (e) { if (e && e.code === 'declined') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+}
+</script>
+</body>
+</html>
